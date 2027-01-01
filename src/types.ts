@@ -16,18 +16,50 @@ export interface GameState {
   };
   currentPlayer: Player;
   isGameOver: boolean;
-  winner: Player | null;
+  winner: Player | null; // null when the game is over means a draw
   round: number;
   message: string;
   isSowing: boolean;
   activePits: boolean[]; // Which pits are "rubbed out" (false) or active (true)
-  pendingLapIndex: number | null; // Index of the pit to be picked up for the next lap
   roundStarter: Player;
-  pendingAction: {
-    type: 'capture' | 'investment' | 'refill';
-    indices?: number[];
-    seeds?: number;
-  } | null;
+  highlight: Highlight | null; // What the current animation step is showing
+  waitingFor: 'continue' | 'capture' | 'investment' | 'nextRound' | null; // Animation pauses here until the player acts
+  roundSummary: RoundSummary | null; // Shown at the end of a round
+}
+
+/** The count at the end of a round. Pairs are [P1, P2]. */
+export interface RoundSummary {
+  round: number;
+  wallets: [number, number]; // before anything is paid out
+  leftovers: [number, number]; // seeds still in each side's pits
+  banks: {
+    name: string;
+    seeds: number;
+    investors: Player[];
+    paid: [number, number];
+    stays: number;
+  }[];
+  totals: [number, number];
+  nextPits: [number, number]; // how many pits each player can fill
+  nextWallets: [number, number]; // what is left after filling them
+  isGameOver: boolean;
+}
+
+export type HighlightKind =
+  | 'pickup' // seeds lifted out of a pit to sow
+  | 'drop' // one seed dropped
+  | 'collect' // a pit reached 3 and went to its owner
+  | 'peek' // looking at the empty spot after the last seed
+  | 'target' // waiting for the player to continue from, capture or invest in these
+  | 'capture' // captured seeds moving to the wallet
+  | 'invest' // slapping the public bank
+  | 'roundEnd'
+  | 'settle'; // banks and leftover seeds paid out
+
+export interface Highlight {
+  kind: HighlightKind;
+  indices: number[];
+  moved?: { index: number; seeds: number; to: Player }[]; // seeds flying to a wallet
 }
 
 export const INITIAL_SEEDS = 6;
